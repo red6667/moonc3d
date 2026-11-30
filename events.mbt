@@ -1,9 +1,10 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct HeaderEvent {
   time : Double
   label : String
   displayed : Bool
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn read_header_events(

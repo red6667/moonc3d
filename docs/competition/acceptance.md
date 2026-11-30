@@ -4,13 +4,13 @@
 
 | 要求 | 文件/可复现验证 |
 | --- | --- |
-| MoonBit 主要实现，编译器不低于 0.10.16 | 根 *.mbt、moon.mod；CI 固定 0.10.17+093cb8f9c 并打印版本 |
+| MoonBit 主要实现，编译器不低于 1.0.0-rc1 | 根 *.mbt、moon.mod；CI 固定 1.0.0-rc1+3c0520448 并打印版本 |
 | 公开仓库与真实历史 | GitHub main、`git log --reverse`、`python scripts/audit.py` |
-| 核心可用 | reader/writer/操作模块，三个 examples，独立兼容性脚本 |
+| 核心可用 | reader/writer/操作模块，四个 examples，独立兼容性脚本 |
 | 完整中文 README | 根 README：目标、精确安装、完整可运行例子、API、命令、限制 |
 | CI 检查/构建/测试 | .github/workflows/ci.yml 四后端矩阵，严格 warning gate |
-| 可运行例子 | examples/ingest、edit、export，均含实际断言 |
-| 核心测试 | 根 *_test.mbt、*_wbtest.mbt，共 38 个 test block |
+| 可运行例子 | examples/ingest、edit、export、quickstart，均含实际断言 |
+| 核心测试 | 根 *_test.mbt、*_wbtest.mbt，共 40 个 test block |
 | 模块发布与外部消费 | 对照精确版本的 MoonCakes manifest、源码包摘要与新建无凭据消费者；按下文命令安装、检查并运行 |
 | OSI 许可证/归属 | LICENSE（MIT）、THIRD_PARTY.md、保留 py-c3d MIT 许可证 |
 
@@ -28,7 +28,7 @@
 
 ## 本次修复验证
 
-38 个测试在 wasm-gc、wasm、JavaScript 后端通过；三个后端的严格 check 与 build 通过，三个完整示例在上述后端运行通过。Windows Native check 通过，但 native test/build 因本机没有 MSVC/clang-cl 与 Windows SDK 无法执行；须由 Linux CI 验证。六组 py-c3d 差分及独立反读通过。DEC/VAX、扩展帧、头部事件和超 255 标签数组有直接回归测试。官方公开 C3D 样本尚未接入 MoonBit 的运行测试。
+40 个测试在 wasm-gc、wasm、JavaScript 后端通过；三个后端的严格 check 与 build 通过，四个完整示例在上述后端运行通过。Native 使用本机 WSL Ubuntu、GCC 13.3 与同版 Linux MoonBit 配套工具链验证；Windows MinGW 的官方运行时编译遇到 SO_REUSE_MULTICASTPORT 头文件兼容问题，不宣称 Windows Native 运行通过。六组 py-c3d 差分及独立反读通过。DEC/VAX、扩展帧、头部事件和超 255 标签数组有直接回归测试。2026-11-30 本地 REVIEW 对官方 Sample01 的 Intel/DEC/MIPS × int/float 六份样本（各 450 帧）逐帧与固定 py-c3d 比对；有效点坐标/残差/相机掩码、无效点残差标识与校准模拟数据通过（rtol=1e-6、atol=1e-4）。样本仅在仓库外测试，未将许可不明确的原始数据加入发布包。此项不属于 CI 中的六组合成 fixture 差分。
 
 ## 发布后验证
 

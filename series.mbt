@@ -1,17 +1,19 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct MarkerSeries {
   label : String
   frame_numbers : Array[Int32]
   seconds : Array[Double]
   samples : Array[Point]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AnalogSeries {
   label : String
   seconds : Array[Double]
   samples : Array[Double]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Trial::marker_series(

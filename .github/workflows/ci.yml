@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh -o /tmp/install-moonbit.sh
-          bash /tmp/install-moonbit.sh '0.10.17+093cb8f9c'
+          bash /tmp/install-moonbit.sh '1.0.0-rc1+3c0520448'
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Compiler version
         run: |
@@ -54,4 +54,5 @@ jobs:
           python -m pip install numpy==1.24.4
           python scripts/differential.py
           python scripts/cli_smoke.py
+          python scripts/readme_smoke.py
           python scripts/audit.py

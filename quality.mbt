@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct MarkerQuality {
   label : String
   valid : Int32
@@ -7,16 +8,17 @@ pub(all) struct MarkerQuality {
   minimum : Array[Double]?
   maximum : Array[Double]?
   mean_residual : Double?
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct AnalogQuality {
   label : String
   count : Int32
   minimum : Double
   maximum : Double
   mean : Double
-} derive(Debug, Eq)
+}
 
 // Bounds exclude missing points. None denotes no valid observations.
 

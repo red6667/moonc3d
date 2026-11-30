@@ -1,6 +1,6 @@
 # 选题与严格语义查重
 
-检索日期：2026-11-11。按本地 moonbit-hackathon-builder 与 osc2026-guide 的 Project Research Guide 实际检索，先比较三个不同问题域，再实现、在发布前反向复核。本记录不是官方立项或查重认证。
+初始检索快照日期：2026-11-11（以下历史范围描述不代表后续版本功能边界；0.2.0 已增加 DEC/VAX 与扩展帧支持，当前能力以 README 为准）。按本地 moonbit-hackathon-builder 与 osc2026-guide 的 Project Research Guide 实际检索，先比较三个不同问题域，再实现、在发布前反向复核。本记录不是官方立项或查重认证。
 
 ## 需求依据与候选
 
@@ -55,3 +55,7 @@ GitHub 检查 MoonBit C3D/mocap 代码与比赛方向、MoonBit 官方 awesome �
 2026-11-11 在独立无凭据 Moon Home 再检索 C3D、ezc3d、C3D biomechanics，均返回 No modules found；analog-calibration 返回 1 个 MCU HAL 模糊结果；decode_point_record 返回 52 个跨格式模糊结果。没有把后两者说成 0，也没有声称逐一精审全部 52 包。已检查的核心近邻区别仍成立，注册表未出现另一个 C3D 完整交换实现。
 
 结论：在本次已记录来源、版本、接口及源码检查范围内，未发现可直接替代所交付核心的成熟 MoonBit 项目。搜索索引、源码可见性和结果上限有边界；不保证绝对唯一或官方审核通过。原始公开检索结果与 API 快照保存在本次本地交付证据目录，公开文档只保留可复核的来源与决策。
+
+## 2026-11-30 修复版复核
+
+本轮对现有项目验收，不重新选题。重新检索 MoonCakes 的 c3d、mocap、biomechanics 与 GitHub `C3D language:MoonBit` 仓库；GitHub 返回本项目，MoonCakes 模糊结果仅作邻近能力筛查，不将关键词结果当作全面源码审计或绝对不存在证明。原有 C3D 交换层与 BVH 骨架、力台分析层的区别仍成立。保留历史选题依据，不借修复版扩大唯一性承诺。

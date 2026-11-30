@@ -91,16 +91,41 @@ fn required_string(
   }
 }
 
+// Check containers before parsing without relying on the deprecated parser label.
+// Delimiters inside JSON strings, including escaped quotes, are not containers.
+
+///|
+fn check_json_depth(text : String, limit : Int32) -> Unit raise C3dError {
+  let mut depth = 0
+  let mut quoted = false
+  let mut escaped = false
+  for c in text.iter() {
+    if quoted {
+      if escaped {
+        escaped = false
+      } else if c == '\\' {
+        escaped = true
+      } else if c == '"' {
+        quoted = false
+      }
+    } else if c == '"' {
+      quoted = true
+    } else if c == '{' || c == '[' {
+      depth += 1
+      require(depth <= limit, "invalid JSON request")
+    } else if c == '}' || c == ']' {
+      depth -= 1
+    }
+  }
+}
+
 // Versioned, bounded JSON bridge for host runtimes. Binary I/O belongs to the caller.
 
 ///|
 pub fn process_json(request : String) -> String raise C3dError {
   require(request.length() <= 134218752, "JSON request too large")
-  let value = @json.parse(
-    request[:],
-    max_nesting_depth=16,
-    reject_duplicate_keys=true,
-  ) catch {
+  check_json_depth(request, 16)
+  let value = @json.parse(request[:], reject_duplicate_keys=true) catch {
     _ => raise Invalid("invalid JSON request")
   }
   let fields = match value {

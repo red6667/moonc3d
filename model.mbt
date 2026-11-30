@@ -1,19 +1,22 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct Point {
   x : Double
   y : Double
   z : Double
   residual : Double
   cameras : Int32
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Frame {
   points : Array[Point]
   analog : Array[Array[Double]]
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Trial {
   first_frame : Int32
   point_rate : Double
@@ -24,7 +27,7 @@ pub(all) struct Trial {
   header_events : Array[HeaderEvent]
   metadata : Metadata
   frames : Array[Frame]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Trial::validate(

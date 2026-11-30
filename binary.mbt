@@ -1,7 +1,8 @@
 ///|
+#derive(Debug)
 pub suberror C3dError {
   Invalid(String)
-} derive(Debug)
+}
 
 ///|
 fn require(ok : Bool, message : String) -> Unit raise C3dError {

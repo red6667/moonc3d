@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct Parameter {
   group : String
   name : String
@@ -9,21 +10,23 @@ pub(all) struct Parameter {
   data : Bytes
   vax : Bool
   big_endian : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Group {
   id : Int32
   name : String
   description : String
   locked : Bool
-} derive(Debug, Eq)
+}
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Metadata {
   groups : Array[Group]
   parameters : Array[Parameter]
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Metadata::find(

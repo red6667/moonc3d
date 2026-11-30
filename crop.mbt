@@ -48,7 +48,25 @@ pub fn Trial::time_window(
     end_seconds <= self.duration(),
     "invalid time window",
   )
-  let start = (start_seconds * self.point_rate).ceil().to_int()
-  let end = (end_seconds * self.point_rate).ceil().to_int()
+  let start = self.timestamp_index(start_seconds)
+  let end = self.timestamp_index(end_seconds)
   self.crop(start, end)
+}
+
+// Compare the actual timestamps rather than multiplying by rate and rounding.
+// For example, (7.0 / 100.0) * 100.0 is greater than 7 in binary64.
+
+///|
+fn Trial::timestamp_index(self : Trial, seconds : Double) -> Int32 {
+  let mut low = 0
+  let mut high = self.frames.length()
+  while low < high {
+    let mid = low + (high - low) / 2
+    if mid.to_double() / self.point_rate < seconds {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+  low
 }

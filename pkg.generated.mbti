@@ -3,6 +3,7 @@ package "red6667/moonc3d"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -31,50 +32,56 @@ pub fn validate_file(Bytes, limits? : Limits) -> Unit raise C3dError
 pub fn write(Trial, residual_scale? : Double, processor? : Int32, integer? : Bool, unsigned_analog? : Bool, analog_scales? : Array[Double]?, analog_offsets? : Array[Double]?, limits? : Limits) -> Bytes raise C3dError
 
 // Errors
+#derive(@debug.Debug)
 pub suberror C3dError {
   Invalid(String)
-} derive(@debug.Debug)
+}
 pub fn C3dError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) struct AnalogQuality {
   label : String
   count : Int32
   minimum : Double
   maximum : Double
   mean : Double
-} derive(Eq, @debug.Debug)
+}
 pub fn AnalogQuality::equal(Self, Self) -> Bool
 pub fn AnalogQuality::not_equal(Self, Self) -> Bool
 pub fn AnalogQuality::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct AnalogSeries {
   label : String
   seconds : Array[Double]
   samples : Array[Double]
-} derive(Eq, @debug.Debug)
+}
 pub fn AnalogSeries::equal(Self, Self) -> Bool
 pub fn AnalogSeries::not_equal(Self, Self) -> Bool
 pub fn AnalogSeries::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Frame {
   points : Array[Point]
   analog : Array[Array[Double]]
-} derive(Eq, @debug.Debug)
+}
 pub fn Frame::equal(Self, Self) -> Bool
 pub fn Frame::not_equal(Self, Self) -> Bool
 pub fn Frame::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Group {
   id : Int32
   name : String
   description : String
   locked : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn Group::equal(Self, Self) -> Bool
 pub fn Group::not_equal(Self, Self) -> Bool
 pub fn Group::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Header {
   parameter_block : Int32
   data_block : Int32
@@ -86,20 +93,22 @@ pub(all) struct Header {
   frame_rate : Double
   scale : Double
   processor : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Header::equal(Self, Self) -> Bool
 pub fn Header::not_equal(Self, Self) -> Bool
 pub fn Header::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct HeaderEvent {
   time : Double
   label : String
   displayed : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn HeaderEvent::equal(Self, Self) -> Bool
 pub fn HeaderEvent::not_equal(Self, Self) -> Bool
 pub fn HeaderEvent::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Layout {
   header : Header
   metadata : Metadata
@@ -110,11 +119,12 @@ pub(all) struct Layout {
   analog_offsets : Array[Double]
   unsigned_analog : Bool
   frame_bytes : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Layout::equal(Self, Self) -> Bool
 pub fn Layout::not_equal(Self, Self) -> Bool
 pub fn Layout::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Limits {
   max_bytes : Int32
   max_frames : Int32
@@ -122,12 +132,13 @@ pub(all) struct Limits {
   max_channels : Int32
   max_samples : Int32
   max_parameters : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Limits::default() -> Self
 pub fn Limits::equal(Self, Self) -> Bool
 pub fn Limits::not_equal(Self, Self) -> Bool
 pub fn Limits::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MarkerQuality {
   label : String
   valid : Int32
@@ -136,30 +147,33 @@ pub(all) struct MarkerQuality {
   minimum : Array[Double]?
   maximum : Array[Double]?
   mean_residual : Double?
-} derive(Eq, @debug.Debug)
+}
 pub fn MarkerQuality::equal(Self, Self) -> Bool
 pub fn MarkerQuality::not_equal(Self, Self) -> Bool
 pub fn MarkerQuality::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct MarkerSeries {
   label : String
   frame_numbers : Array[Int32]
   seconds : Array[Double]
   samples : Array[Point]
-} derive(Eq, @debug.Debug)
+}
 pub fn MarkerSeries::equal(Self, Self) -> Bool
 pub fn MarkerSeries::not_equal(Self, Self) -> Bool
 pub fn MarkerSeries::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Metadata {
   groups : Array[Group]
   parameters : Array[Parameter]
-} derive(Eq, @debug.Debug)
+}
 pub fn Metadata::equal(Self, Self) -> Bool
 pub fn Metadata::find(Self, String, String) -> Parameter?
 pub fn Metadata::not_equal(Self, Self) -> Bool
 pub fn Metadata::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Parameter {
   group : String
   name : String
@@ -170,24 +184,26 @@ pub(all) struct Parameter {
   data : Bytes
   vax : Bool
   big_endian : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn Parameter::equal(Self, Self) -> Bool
 pub fn Parameter::not_equal(Self, Self) -> Bool
 pub fn Parameter::numbers(Self) -> Array[Double] raise C3dError
 pub fn Parameter::strings(Self) -> Array[String] raise C3dError
 pub fn Parameter::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Point {
   x : Double
   y : Double
   z : Double
   residual : Double
   cameras : Int32
-} derive(Eq, @debug.Debug)
+}
 pub fn Point::equal(Self, Self) -> Bool
 pub fn Point::not_equal(Self, Self) -> Bool
 pub fn Point::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Trial {
   first_frame : Int32
   point_rate : Double
@@ -198,7 +214,7 @@ pub(all) struct Trial {
   header_events : Array[HeaderEvent]
   metadata : Metadata
   frames : Array[Frame]
-} derive(Eq, @debug.Debug)
+}
 pub fn Trial::analog_csv(Self, max_rows? : Int32) -> String raise C3dError
 pub fn Trial::analog_quality(Self) -> Array[AnalogQuality] raise C3dError
 pub fn Trial::analog_series(Self, String) -> AnalogSeries raise C3dError
@@ -214,7 +230,7 @@ pub fn Trial::points_csv(Self, max_rows? : Int32) -> String raise C3dError
 pub fn Trial::rename(Self, points~ : Array[String], analog~ : Array[String]) -> Self raise C3dError
 pub fn Trial::select(Self, points~ : Array[String], analog~ : Array[String]) -> Self raise C3dError
 pub fn Trial::time_window(Self, Double, Double) -> Self raise C3dError
-pub fn Trial::to_json(Self) -> Json raise C3dError
+pub fn Trial::to_json(Self) -> @json.Json raise C3dError
 pub fn Trial::to_repr(Self) -> @debug.Repr
 pub fn Trial::transform(Self, Array[Double], Array[Double]) -> Self raise C3dError
 pub fn Trial::validate(Self, limits? : Limits) -> Unit raise C3dError

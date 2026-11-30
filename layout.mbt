@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct Layout {
   header : Header
   metadata : Metadata
@@ -9,7 +10,7 @@ pub(all) struct Layout {
   analog_offsets : Array[Double]
   unsigned_analog : Bool
   frame_bytes : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 fn labels_from(

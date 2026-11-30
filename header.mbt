@@ -1,4 +1,5 @@
 ///|
+#derive(Debug, Eq)
 pub(all) struct Limits {
   max_bytes : Int32
   max_frames : Int32
@@ -6,7 +7,7 @@ pub(all) struct Limits {
   max_channels : Int32
   max_samples : Int32
   max_parameters : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn Limits::default() -> Limits {
@@ -21,6 +22,7 @@ pub fn Limits::default() -> Limits {
 }
 
 ///|
+#derive(Debug, Eq)
 pub(all) struct Header {
   parameter_block : Int32
   data_block : Int32
@@ -32,7 +34,7 @@ pub(all) struct Header {
   frame_rate : Double
   scale : Double
   processor : Int32
-} derive(Debug, Eq)
+}
 
 ///|
 pub fn read_header(
