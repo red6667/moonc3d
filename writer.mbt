@@ -85,7 +85,11 @@ fn canonical_metadata(
   }
   for (group, labels) in [("POINT", t.labels), ("ANALOG", t.analog_labels)] {
     add_text_array(p, group, "LABELS", labels)
-    let descriptions = metadata_strings(t.metadata, group, "DESCRIPTIONS")
+    let descriptions = if labels.length() == 0 {
+      []
+    } else {
+      metadata_strings(t.metadata, group, "DESCRIPTIONS")
+    }
     add_text_array(
       p,
       group,
@@ -99,7 +103,11 @@ fn canonical_metadata(
       }),
     )
   }
-  let units = metadata_strings(t.metadata, "ANALOG", "UNITS")
+  let units = if t.analog_labels.length() == 0 {
+    []
+  } else {
+    metadata_strings(t.metadata, "ANALOG", "UNITS")
+  }
   add_text_array(
     p,
     "ANALOG",
@@ -242,7 +250,7 @@ pub fn write(
       "analog offset",
     )
   }
-  validate_metadata(trial.metadata, limits)
+  validate_metadata(active_analog_metadata(trial.metadata, count), limits)
   let scale = if integer { residual_scale } else { -residual_scale }
   let canonical = canonical_metadata(
     trial, 0, scale, scales, offsets, unsigned_analog, processor,

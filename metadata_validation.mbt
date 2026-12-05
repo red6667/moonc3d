@@ -54,3 +54,20 @@ fn validate_metadata(m : Metadata, limits : Limits) -> Unit raise C3dError {
     names[key] = true
   }
 }
+
+///|
+fn active_analog_metadata(m : Metadata, channels : Int32) -> Metadata {
+  // Keep the raw metadata in the public Trial; this view only suppresses
+  // semantic checks on inactive ANALOG settings. Binary structure is still
+  // checked during ingestion and canonical output is validated separately.
+  if channels > 0 {
+    m
+  } else {
+    {
+      ..m,
+      parameters: m.parameters.filter(p => {
+        p.group != "ANALOG" || p.name == "USED"
+      }),
+    }
+  }
+}

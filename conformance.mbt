@@ -124,7 +124,10 @@ fn check_event_parameters(m : Metadata) -> Unit raise C3dError {
 ///|
 fn check_required(l : Layout) -> Unit raise C3dError {
   let m = l.metadata
-  validate_metadata(m, Limits::default())
+  validate_metadata(
+    active_analog_metadata(m, l.analog_labels.length()),
+    Limits::default(),
+  )
   for name in ["USED", "DATA_START"] {
     required_scalar(m, "POINT", name, 2)
   }
@@ -162,12 +165,14 @@ fn check_required(l : Layout) -> Unit raise C3dError {
       required_text_array(m, "ANALOG", name, l.analog_labels.length())
     }
   }
-  match m.find("ANALOG", "BITS") {
-    None => ()
-    Some(_) => {
-      required_scalar(m, "ANALOG", "BITS", 2)
-      let bits = scalar(m, "ANALOG", "BITS", 16.0)
-      require(bits >= 1.0 && bits <= 16.0, "invalid analog ADC resolution")
+  if l.analog_labels.length() > 0 {
+    match m.find("ANALOG", "BITS") {
+      None => ()
+      Some(_) => {
+        required_scalar(m, "ANALOG", "BITS", 2)
+        let bits = scalar(m, "ANALOG", "BITS", 16.0)
+        require(bits >= 1.0 && bits <= 16.0, "invalid analog ADC resolution")
+      }
     }
   }
   check_force_platform(m, l.analog_labels.length())

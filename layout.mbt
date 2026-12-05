@@ -33,13 +33,24 @@ fn numeric_vector(
   m : Metadata,
   name : String,
   n : Int32,
-  default : Double,
+  kind : Int32,
 ) -> Array[Double] raise C3dError {
-  let a = metadata_numbers(m, "ANALOG", name)
-  if a.length() == 0 {
-    return Array::make(n, default)
+  // Calibration is required for actual samples, including floating-point data.
+  // Validate every segment's representation, not just the first one's type.
+  let a = []
+  for segment in 1..<=258 {
+    let key = array_name(name, segment)
+    match m.find("ANALOG", key) {
+      None => break
+      Some(_) => {
+        let p = required_parameter(m, "ANALOG", key, kind)
+        for x in p.numbers() {
+          a.push(x)
+        }
+      }
+    }
   }
-  require(a.length() >= n, "insufficient analog calibration values")
+  require(a.length() >= n, "missing or insufficient ANALOG:" + name)
   Array::makei(n, i => a[i])
 }
 
@@ -51,6 +62,9 @@ pub fn inspect(
   let h = read_header(bytes, limits~)
   let m = read_metadata(bytes, limits~)
   let h = verify_extended_frames(m, h)
+  // A zero analog word count has no subframes, even if the unused header
+  // field retains an acquisition setting. read_header still exposes raw data.
+  let h = if h.analog_values == 0 { { ..h, analog_per_frame: 0, } } else { h }
   require(
     h.last_frame - h.first_frame + 1 <= limits.max_frames,
     "frame budget exceeded",
@@ -83,19 +97,25 @@ pub fn inspect(
     counter_in(m, "ANALOG", "USED", nchan.to_double()) == nchan.to_double(),
     "ANALOG:USED disagrees with header",
   )
-  let arate = scalar(
-    m,
-    "ANALOG",
-    "RATE",
-    h.frame_rate * h.analog_per_frame.to_double(),
-  )
-  require(
-    (arate - h.frame_rate * h.analog_per_frame.to_double()).abs() <=
-    h.frame_rate * 0.00001,
-    "ANALOG:RATE disagrees with header",
-  )
+  if nchan > 0 {
+    let arate = scalar(
+      m,
+      "ANALOG",
+      "RATE",
+      h.frame_rate * h.analog_per_frame.to_double(),
+    )
+    require(
+      (arate - h.frame_rate * h.analog_per_frame.to_double()).abs() <=
+      h.frame_rate * 0.00001,
+      "ANALOG:RATE disagrees with header",
+    )
+  }
   let labels = labels_from(m, "POINT", h.point_count)
-  let analog_labels = labels_from(m, "ANALOG", nchan)
+  let analog_labels = if nchan == 0 {
+    []
+  } else {
+    labels_from(m, "ANALOG", nchan)
+  }
   let units = match m.find("POINT", "UNITS") {
     None => ""
     Some(p) => {
@@ -104,20 +124,40 @@ pub fn inspect(
       a[0]
     }
   }
-  let unsigned_analog = match m.find("ANALOG", "FORMAT") {
-    None => false
-    Some(p) => {
-      let a = p.strings()
-      require(
-        a.length() == 1 && (a[0] == "SIGNED" || a[0] == "UNSIGNED"),
-        "unsupported ANALOG:FORMAT",
-      )
-      a[0] == "UNSIGNED"
+  // ANALOG:USED == 0 makes every other ANALOG parameter inactive (C3D).
+  let unsigned_analog = if nchan == 0 {
+    false
+  } else {
+    match m.find("ANALOG", "FORMAT") {
+      None => false
+      Some(p) => {
+        let a = p.strings()
+        require(
+          a.length() == 1 && (a[0] == "SIGNED" || a[0] == "UNSIGNED"),
+          "unsupported ANALOG:FORMAT",
+        )
+        a[0] == "UNSIGNED"
+      }
     }
   }
-  let scales = numeric_vector(m, "SCALE", nchan, 1.0)
-  let gen = scalar(m, "ANALOG", "GEN_SCALE", 1.0)
-  let offsets = numeric_vector(m, "OFFSET", nchan, 0.0)
+  let scales = if nchan == 0 {
+    []
+  } else {
+    numeric_vector(m, "SCALE", nchan, 4)
+  }
+  let offsets = if nchan == 0 {
+    []
+  } else {
+    numeric_vector(m, "OFFSET", nchan, 2)
+  }
+  let gen = if nchan == 0 {
+    1.0
+  } else {
+    let p = required_parameter(m, "ANALOG", "GEN_SCALE", 4)
+    let a = p.numbers()
+    require(a.length() == 1 && a[0] != 0.0, "invalid ANALOG:GEN_SCALE")
+    a[0]
+  }
   if unsigned_analog {
     for i in 0..<offsets.length() {
       if offsets[i] < 0.0 {

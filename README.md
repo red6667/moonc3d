@@ -1,6 +1,6 @@
 # MoonC3D
 
-用 MoonBit 读取、整理和写出运动捕捉 C3D 二进制数据，保留点与模拟信号的同步关系。模块 `red6667/moonc3d@0.2.1`，MIT 许可证。
+用 MoonBit 读取、整理和写出运动捕捉 C3D 二进制数据，保留点与模拟信号的同步关系。公开模块 `red6667/moonc3d@0.2.2`，MIT 许可证。
 
 面向三类使用者：采集工具开发者把文件解码为校准后的点和模拟样本；数据整理人员裁剪、选择通道、换算单位后写回；分析系统作者提取时间序列、质量摘要和 CSV。三个可运行流程分别见 [导入](examples/ingest/main.mbt)、[整理](examples/edit/main.mbt)、[导出](examples/export/main.mbt)。示例和兼容性样本均为合成数据，未使用真实受试者数据。
 
@@ -14,6 +14,12 @@
 
 这是有明确支持边界的交换库。扩展帧能力受 32 位帧号、浮点 `LONG_FRAMES` 可精确表示范围、内存预算及各参数编码限制；不承诺完整厂商私有参数语义保真，也不提供骨架重定向、信号滤波、力台算法或临床结论。严格结构验证覆盖本库声明的基础参数、事件与部分力台参数，不等同于全部厂商扩展规则或官方认证。对于不一致或超出安全预算的数据会拒绝处理。
 
+### 模拟校准的安全语义
+
+当实际存在模拟通道时，读取入口要求显式有效的 `ANALOG:GEN_SCALE`（单个 float32）、`ANALOG:SCALE`（float32 数组）和 `ANALOG:OFFSET`（int16 数组，按 FORMAT 解释符号）。缺失、空/过短、类型错误、非有限或零缩放系数会返回错误，不以 1/0 猜测幅值；浮点存储同样要求校准。负缩放系数及零 OFFSET 仍合法。分段数组的后续段也检查类型。
+
+按 [C3D ANALOG:USED](https://www.c3d.org/HTML/Documents/analogused1.htm)，当通道数为零时忽略其余 ANALOG 参数，不因残留 RATE、FORMAT、BITS 或校准/标签设置拒绝点数据；仍检查二进制结构、预算和计数矛盾。原始 `read_header` 保留头部值，`inspect` / `read` 把无模拟数据的有效子帧数规范化为 0，不生成空的伪模拟样本。写回重建闲置的标准 ANALOG 参数，不复制其过期校准语义。
+
 ## 环境与安装
 
 验证工具链为 `moonc 1.0.0-rc1+3c0520448`、`moon 0.1.20261126` 及配套 core，满足本轮 REVIEW 的 `moonc >= 1.0.0-rc1` 门槛。支持 wasm-gc、wasm、js、native；CI 分别执行检查、构建、测试和示例。JS 示例需要 Node.js，native 需要 C 编译器；本轮 native 在 Linux（本机 WSL Ubuntu 与 CI）验证，未宣称 Windows Native 运行通过。核心模块只依赖 MoonBit 标准库，无 Python 运行依赖。
@@ -21,7 +27,7 @@
 在已有 MoonBit 项目中安装精确版本：
 
 ```sh
-moon add red6667/moonc3d@0.2.1
+moon add red6667/moonc3d@0.2.2
 ```
 
 在使用包的 `moon.pkg` 中加入：
@@ -112,6 +118,7 @@ node _build/js/debug/build/cmd/main/main.js '{"schema":"moonc3d/1","op":"read","
 ```sh
 python scripts/cli_smoke.py
 python scripts/readme_smoke.py
+python scripts/calibration_smoke.py
 ```
 
 CLI 接收一个 JSON 参数；Windows 参数长度有限，大文件应使用库或 `process_json(request)` 宿主 API。`read` 返回结构化 Trial JSON；`rewrite` 返回 `{ "hex": "..." }`，可附 `residual_scale`；`points_csv` 和 `analog_csv` 返回 CSV 字符串。成功外层为 `{ "schema": "moonc3d/1", "result": ... }`，CLI 失败输出 `{ "error": "..." }` 并以非零状态退出。库 API 失败抛出 `C3dError`。拒绝未知字段、重复键及未知 schema/op。JSON 结果用于读取/导出，不提供 JSON->Trial 任意对象重建。
@@ -135,14 +142,15 @@ moon test --deny-warn --target native
 moon build --deny-warn --target js
 python scripts/cli_smoke.py
 python scripts/readme_smoke.py
+python scripts/calibration_smoke.py
 python -m pip install numpy==1.24.4
 python scripts/differential.py
 python scripts/audit.py
 ```
 
-独立差分测试需要网络获取固定提交的 py-c3d，并逐文件校验 SHA256；也可 `--reference-source /path/to/pinned/c3d` 离线运行，仍验证摘要。Python 仅用于开发验证。CI 覆盖四个后端的 check/test/build 和四个示例；JS job 另验独立兼容性、进程协议、README 原文消费者与源码审计。
+独立差分测试需要网络获取固定提交的 py-c3d，并逐文件校验 SHA256；也可 `--reference-source /path/to/pinned/c3d` 离线运行，仍验证摘要。另有 132 组独立二进制变体、546 次真实 CLI 调用，覆盖缺失/错误校准的四入口安全拒绝，以及零模拟通道的读取、CSV 和规范化重写。Python 仅用于开发验证。CI 覆盖四个后端的 check/test/build 和四个示例；JS job 另验独立兼容性、进程协议、README 原文消费者与源码审计。
 
-40 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
+49 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
 
 ## 许可证、参考与 AI 使用
 
