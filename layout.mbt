@@ -104,9 +104,13 @@ pub fn inspect(
       "RATE",
       h.frame_rate * h.analog_per_frame.to_double(),
     )
+    // Both rates are stored independently with 24 significant binary bits.
+    // Preserve the legacy tolerance, but allow their combined rounding error
+    // at the analog rate (two half-ULPs, with a small guard for the product).
+    let expected = h.frame_rate * h.analog_per_frame.to_double()
+    let tolerance = (h.frame_rate * 0.00001).max(expected * 0.00000012)
     require(
-      (arate - h.frame_rate * h.analog_per_frame.to_double()).abs() <=
-      h.frame_rate * 0.00001,
+      (arate - expected).abs() <= tolerance,
       "ANALOG:RATE disagrees with header",
     )
   }

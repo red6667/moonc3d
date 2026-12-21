@@ -188,6 +188,31 @@ fn exact_integer(
   rounded.to_int()
 }
 
+// A decimal option and its stored 24-bit scale describe the same grid up to
+// representation error. Require integer alignment on at least one grid; do
+// not accept arbitrary fractions merely because the sample index is large.
+
+///|
+fn scaled_integer(
+  value : Double,
+  requested : Double,
+  stored : Double,
+  offset : Double,
+  minimum : Int32,
+  maximum : Int32,
+  what : String,
+) -> Int32 raise C3dError {
+  let raw = value / stored + offset
+  let original = value / requested + offset
+  let rounded = raw.round()
+  if (raw - rounded).abs() > 0.00001 &&
+    (original - rounded).abs() <= 0.00001 &&
+    (raw - original).abs() <= (original - offset).abs() * 0.00000006 {
+    return exact_integer(original, minimum, maximum, what)
+  }
+  exact_integer(raw, minimum, maximum, what)
+}
+
 ///|
 pub fn write(
   trial : Trial,
@@ -202,6 +227,7 @@ pub fn write(
   trial.validate(limits~)
   checked_processor(processor)
   // Normalize options through the actual target representation, not host Float.
+  let requested_scale = residual_scale
   let encoded_scale = []
   put_float(encoded_scale, residual_scale, processor)
   let c = Cursor::new(
@@ -217,7 +243,8 @@ pub fn write(
     "residual scale must be positive",
   )
   let count = trial.analog_labels.length()
-  let scales = analog_scales.unwrap_or(Array::make(count, 1.0)).copy()
+  let requested_scales = analog_scales.unwrap_or(Array::make(count, 1.0))
+  let scales = requested_scales.copy()
   let offsets = analog_offsets.unwrap_or(Array::make(count, 0.0)).copy()
   require(
     scales.length() == count && offsets.length() == count,
@@ -303,11 +330,8 @@ pub fn write(
         if integer {
           put_word(
             header,
-            exact_integer(
-              value / residual_scale,
-              -32768,
-              32767,
-              "point coordinate",
+            scaled_integer(
+              value, requested_scale, residual_scale, 0.0, -32768, 32767, "point coordinate",
             ),
             processor,
           )
@@ -319,7 +343,15 @@ pub fn write(
         -1
       } else {
         (p.cameras << 8) |
-        exact_integer(p.residual / residual_scale, 0, 255, "residual")
+        scaled_integer(
+          p.residual,
+          requested_scale,
+          residual_scale,
+          0.0,
+          0,
+          255,
+          "residual",
+        )
       }
       if integer {
         put_word(header, packed, processor)
@@ -329,12 +361,14 @@ pub fn write(
     }
     for row in f.analog {
       for i in 0..<row.length() {
-        let raw = row[i] / scales[i] + offsets[i]
         if integer {
           put_word(
             header,
-            exact_integer(
-              raw,
+            scaled_integer(
+              row[i],
+              requested_scales[i],
+              scales[i],
+              offsets[i],
               if unsigned_analog {
                 0
               } else {
@@ -350,7 +384,7 @@ pub fn write(
             processor,
           )
         } else {
-          put_float(header, raw, processor)
+          put_float(header, row[i] / scales[i] + offsets[i], processor)
         }
       }
     }
@@ -359,6 +393,6 @@ pub fn write(
   require(padded <= limits.max_bytes, "padded output exceeds byte budget")
   pad_to(header, padded)
   let output = Bytes::from_array(header[:])
-  check_required(inspect(output, limits~))
+  check_required(inspect(output, limits~), limits)
   output
 }

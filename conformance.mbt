@@ -122,12 +122,9 @@ fn check_event_parameters(m : Metadata) -> Unit raise C3dError {
 }
 
 ///|
-fn check_required(l : Layout) -> Unit raise C3dError {
+fn check_required(l : Layout, limits : Limits) -> Unit raise C3dError {
   let m = l.metadata
-  validate_metadata(
-    active_analog_metadata(m, l.analog_labels.length()),
-    Limits::default(),
-  )
+  validate_metadata(active_analog_metadata(m, l.analog_labels.length()), limits)
   for name in ["USED", "DATA_START"] {
     required_scalar(m, "POINT", name, 2)
   }
@@ -185,6 +182,6 @@ pub fn validate_file(
   limits~ : Limits = Limits::default(),
 ) -> Unit raise C3dError {
   let layout = inspect(bytes, limits~)
-  check_required(layout)
+  check_required(layout, limits)
   let _ = read(bytes, limits~)
 }

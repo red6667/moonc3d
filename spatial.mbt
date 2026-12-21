@@ -20,15 +20,17 @@ pub fn Trial::convert_units(
   let frames = self.frames.map(f => {
     ..f,
     points: f.points.map(p => {
-      ..p,
-      x: p.x * ratio,
-      y: p.y * ratio,
-      z: p.z * ratio,
-      residual: if p.residual < 0.0 {
-        -1.0
+      if p.residual < 0.0 {
+        p
       } else {
-        p.residual * ratio
-      },
+        {
+          ..p,
+          x: p.x * ratio,
+          y: p.y * ratio,
+          z: p.z * ratio,
+          residual: p.residual * ratio,
+        }
+      }
     }),
   })
   let out = {

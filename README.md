@@ -1,6 +1,6 @@
 # MoonC3D
 
-用 MoonBit 读取、整理和写出运动捕捉 C3D 二进制数据，保留点与模拟信号的同步关系。公开模块 `red6667/moonc3d@0.2.2`，MIT 许可证。
+用 MoonBit 读取、整理和写出运动捕捉 C3D 二进制数据，保留点与模拟信号的同步关系。公开模块 `red6667/moonc3d@0.2.3`，MIT 许可证。
 
 面向三类使用者：采集工具开发者把文件解码为校准后的点和模拟样本；数据整理人员裁剪、选择通道、换算单位后写回；分析系统作者提取时间序列、质量摘要和 CSV。三个可运行流程分别见 [导入](examples/ingest/main.mbt)、[整理](examples/edit/main.mbt)、[导出](examples/export/main.mbt)。示例和兼容性样本均为合成数据，未使用真实受试者数据。
 
@@ -22,12 +22,12 @@
 
 ## 环境与安装
 
-验证工具链为 `moonc 1.0.0-rc1+3c0520448`、`moon 0.1.20261126` 及配套 core，满足本轮 REVIEW 的 `moonc >= 1.0.0-rc1` 门槛。支持 wasm-gc、wasm、js、native；CI 分别执行检查、构建、测试和示例。JS 示例需要 Node.js，native 需要 C 编译器；本轮 native 在 Linux（本机 WSL Ubuntu 与 CI）验证，未宣称 Windows Native 运行通过。核心模块只依赖 MoonBit 标准库，无 Python 运行依赖。
+验证工具链为 `moonc 1.0.0-rc2+ca74ebe6d`、`moon 0.1.20261207` 及配套 core，满足本轮 REVIEW 的 `moonc >= 1.0.0-rc1` 门槛。支持 wasm-gc、wasm、js、native；CI 分别执行检查、构建、测试和示例。JS 示例需要 Node.js，native 需要 C 编译器；本轮 native 在 Linux（本机 WSL Ubuntu 与 CI）验证，未宣称 Windows Native 运行通过。核心模块只依赖 MoonBit 标准库，无 Python 运行依赖。
 
 在已有 MoonBit 项目中安装精确版本：
 
 ```sh
-moon add red6667/moonc3d@0.2.2
+moon add red6667/moonc3d@0.2.3
 ```
 
 在使用包的 `moon.pkg` 中加入：
@@ -100,7 +100,7 @@ moon run examples/export --target js
 
 输出默认采用 Intel 小端 float32；`processor=85/86` 可选择 DEC/VAX 或 MIPS，`integer=true` 可选择 int16 采样编码。三种编码均包含 512 字节块填充。内存模型使用 Double，但往返存在 float32 舍入。读取整型坐标按 POINT:SCALE 缩放；浮点坐标保留原值。残差来自 packed 低 8 位乘绝对 scale；相机为 7 位掩码；缺失点写入负 packed 字。
 
-写出时 `residual_scale` 默认为 1；例如残差 0.5 需要传 0.5，mm 转 m 后可传 0.0005。scale 会先规范化为 float32。有效残差必须在 0..255 个 scale 单位内，并接近整数（编码单位容差 1e-5）；超界或不能表示时返回错误，不悄悄粗量化。缺失点必须 `residual=-1, cameras=0`；空间转换不改其 XYZ。
+写出时 `residual_scale` 默认为 1；例如残差 0.5 需要传 0.5，mm 转 m 后可传 0.0005。scale 会先规范化为目标 24 位有效数格式。整数坐标、整数模拟量和残差须在实际刻度或请求刻度上对齐整数；仅在两种刻度相差不超过单精度表示误差时才使用请求刻度，读取按文件中实际刻度还原。有效残差必须在 0..255 个 scale 单位内，并接近整数（编码单位容差 1e-5）；超界或不能表示时返回错误，不悄悄粗量化。缺失点必须 `residual=-1, cameras=0`；空间转换不改其 XYZ。
 
 写出会重建 POINT/ANALOG 布局、校准和 TRIAL 帧范围参数；默认以已校准模拟值和单位校准参数输出，也可显式指定模拟 scale/offset。未编辑的格式转换保留经类型、维度、名称与预算校验的可选参数及头部事件；非默认处理器数值按目标编码转换。裁剪、通道编辑或空间变换会按引用关系清除可能失效的 EVENT、TRIAL、ANALYSIS、FORCE_PLATFORM 等元数据，具体见 `metadata_edits.mbt`；裁剪会清除头部事件。默认点和模拟通道预算各为 1024，标签等数组超过 255 项时分段编码；另受 255 个参数块及每帧模拟值数量等编码限制。不保证原文件逐字节往返，也不解释所有厂商私有语义。
 
@@ -150,7 +150,7 @@ python scripts/audit.py
 
 独立差分测试需要网络获取固定提交的 py-c3d，并逐文件校验 SHA256；也可 `--reference-source /path/to/pinned/c3d` 离线运行，仍验证摘要。另有 132 组独立二进制变体、546 次真实 CLI 调用，覆盖缺失/错误校准的四入口安全拒绝，以及零模拟通道的读取、CSV 和规范化重写。Python 仅用于开发验证。CI 覆盖四个后端的 check/test/build 和四个示例；JS job 另验独立兼容性、进程协议、README 原文消费者与源码审计。
 
-49 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
+55 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
 
 ## 许可证、参考与 AI 使用
 
