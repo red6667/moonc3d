@@ -45,10 +45,7 @@ pub fn Trial::validate(
     self.frames.length() - 1 <= 2147483647 - self.first_frame,
     "trial frame number exceeds signed 32-bit range",
   )
-  require(
-    finite(self.point_rate) && self.point_rate > 0.0,
-    "invalid trial point rate",
-  )
+  self.validate_timebase()
   require(
     self.labels.length() <= limits.max_points &&
     self.analog_labels.length() <= limits.max_channels,
@@ -76,11 +73,6 @@ pub fn Trial::validate(
     per_frame <= limits.max_samples &&
     (per_frame == 0 || self.frames.length() <= limits.max_samples / per_frame),
     "trial sample budget exceeded",
-  )
-  require(
-    self.first_frame >= 0 &&
-    self.frames.length() - 1 <= 2147483647 - self.first_frame,
-    "trial frame range overflow",
   )
   require(self.header_events.length() <= 18, "more than eighteen header events")
   for e in self.header_events {
@@ -162,3 +154,16 @@ pub extend Trial with @debug.Debug::{to_repr}
 
 ///|
 pub extend Trial with Eq::{equal, not_equal}
+
+///|
+fn Trial::validate_timebase(self : Trial) -> Unit raise C3dError {
+  require(
+    finite(self.point_rate) && self.point_rate > 0.0,
+    "invalid trial point rate",
+  )
+  require(
+    finite(self.duration()) &&
+    finite(self.point_rate * self.analog_per_frame.to_double()),
+    "nonfinite trial duration or analog rate",
+  )
+}

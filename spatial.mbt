@@ -14,9 +14,15 @@ fn meters_per_unit(unit : String) -> Double raise C3dError {
 pub fn Trial::convert_units(
   self : Trial,
   unit : String,
+  limits~ : Limits = Limits::default(),
 ) -> Trial raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let ratio = meters_per_unit(self.units) / meters_per_unit(unit)
+  if unit == self.units {
+    return self
+  }
+  let source = scalar(self.metadata, "POINT", "SCALE", 0.0)
+  let target = Float::from_double(source * ratio).to_double()
   let frames = self.frames.map(f => {
     ..f,
     points: f.points.map(p => {
@@ -37,9 +43,9 @@ pub fn Trial::convert_units(
     ..self,
     units: unit,
     frames,
-    metadata: edited_metadata(self.metadata, geometry=true),
+    metadata: units_metadata(self.metadata, unit, target),
   }
-  out.validate()
+  out.validate(limits~)
   out
 }
 
@@ -51,8 +57,9 @@ pub fn Trial::transform(
   self : Trial,
   rotation : Array[Double],
   translation : Array[Double],
+  limits~ : Limits = Limits::default(),
 ) -> Trial raise C3dError {
-  self.validate()
+  self.validate(limits~)
   require(
     rotation.length() == 9 && translation.length() == 3,
     "rigid transform shape mismatch",
@@ -100,6 +107,6 @@ pub fn Trial::transform(
       }),
     }),
   }
-  out.validate()
+  out.validate(limits~)
   out
 }

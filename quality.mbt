@@ -25,8 +25,9 @@ pub(all) struct AnalogQuality {
 ///|
 pub fn Trial::marker_quality(
   self : Trial,
+  limits~ : Limits = Limits::default(),
 ) -> Array[MarkerQuality] raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let out = []
   for i in 0..<self.labels.length() {
     let low = [0.0, 0.0, 0.0]
@@ -85,8 +86,9 @@ pub fn Trial::marker_quality(
 ///|
 pub fn Trial::analog_quality(
   self : Trial,
+  limits~ : Limits = Limits::default(),
 ) -> Array[AnalogQuality] raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let out = []
   for i in 0..<self.analog_labels.length() {
     let mut count = 0

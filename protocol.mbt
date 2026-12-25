@@ -48,8 +48,11 @@ pub fn encode_hex(bytes : Bytes) -> String {
 }
 
 ///|
-pub fn Trial::to_json(self : Trial) -> Json raise C3dError {
-  self.validate()
+pub fn Trial::to_json(
+  self : Trial,
+  limits~ : Limits = Limits::default(),
+) -> Json raise C3dError {
+  self.validate(limits~)
   Json::object({
     "first_frame": Json::number(self.first_frame.to_double()),
     "point_rate": Json::number(self.point_rate),
@@ -149,7 +152,7 @@ pub fn process_json(request : String) -> String raise C3dError {
     "read" => trial.to_json()
     "rewrite" => {
       let scale = match fields.get("residual_scale") {
-        None => 1.0
+        None => read_header(bytes).scale.abs()
         Some(Number(n, ..)) => n
         _ => raise Invalid("residual_scale must be numeric")
       }

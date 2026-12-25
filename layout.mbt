@@ -22,9 +22,28 @@ fn labels_from(
   if a.length() == 0 && count > 0 {
     return Array::makei(count, i => group + "_" + (i + 1).to_string())
   }
-  require(a.length() >= count, "insufficient channel labels")
-  let labels = Array::makei(count, i => a[i])
+  // Extra POINT trajectories can be referenced by number. Reserve all real
+  // names first so a generated label can never hide a named trajectory.
+  require(
+    group == "POINT" || a.length() >= count,
+    "insufficient channel labels",
+  )
+  let labels = Array::makei(count.min(a.length()), i => a[i])
   validate_labels(labels)
+  if labels.length() < count {
+    let used : Map[String, Bool] = Map([])
+    for label in labels {
+      used[label] = true
+    }
+    let mut index = labels.length()
+    while labels.length() < count {
+      index += 1
+      let candidate = "POINT_" + index.to_string()
+      if !used.contains(candidate) {
+        labels.push(candidate)
+      }
+    }
+  }
   labels
 }
 

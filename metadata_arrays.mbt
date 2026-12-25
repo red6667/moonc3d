@@ -69,17 +69,32 @@ fn add_text_array(
   base : String,
   values : Array[String],
 ) -> Unit raise C3dError {
-  let chunks = ((values.length() + 254) / 255).max(1)
-  for segment in 0..<chunks {
-    let start = segment * 255
-    let count = (values.length() - start).min(255)
+  // In addition to byte-sized dimensions, the signed record link limits
+  // the payload to 32765 bytes: type, rank, two dimensions and description
+  // length use five of those bytes. Long labels can hit this limit first.
+  let mut start = 0
+  let mut segment = 1
+  while start < values.length() || segment == 1 {
+    let mut width = 1
+    let mut count = 0
+    while count < 255 && start + count < values.length() {
+      width = width.max(values[start + count].length())
+      require(width <= 255, "string entry too wide")
+      if width * (count + 1) > 32760 {
+        break
+      }
+      count += 1
+    }
+    require(segment <= 258, "too many text array segments")
     out.push(
       text_parameter(
         group,
-        array_name(base, segment + 1),
+        array_name(base, segment),
         Array::makei(count, i => values[start + i]),
       ),
     )
+    start += count
+    segment += 1
   }
 }
 
@@ -126,14 +141,20 @@ fn regenerated_parameter(group : String, name : String) -> Bool {
   } else {
     []
   }
-  for base in bases {
-    if name == base {
+  bases.iter().any(base => array_member(name, base))
+}
+
+///|
+fn array_member(name : String, base : String) -> Bool {
+  if name == base {
+    return true
+  }
+  if !name.has_prefix(base) {
+    return false
+  }
+  for segment in 2..<=258 {
+    if name == array_name(base, segment) {
       return true
-    }
-    for segment in 2..<=258 {
-      if name == array_name(base, segment) {
-        return true
-      }
     }
   }
   false

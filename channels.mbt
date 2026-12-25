@@ -5,16 +5,15 @@ fn channel_indices(
 ) -> Array[Int32] raise C3dError {
   validate_labels(requested)
   let indices = []
+  let by_label : Map[String, Int32] = Map([])
+  for i, label in available {
+    by_label[label] = i
+  }
   for label in requested {
-    let mut found = -1
-    for i in 0..<available.length() {
-      if available[i] == label {
-        found = i
-        break
-      }
+    match by_label.get(label) {
+      Some(i) => indices.push(i)
+      None => raise Invalid("unknown channel: " + label)
     }
-    require(found >= 0, "unknown channel: " + label)
-    indices.push(found)
   }
   indices
 }
@@ -26,8 +25,9 @@ pub fn Trial::select(
   self : Trial,
   points~ : Array[String],
   analog~ : Array[String],
+  limits~ : Limits = Limits::default(),
 ) -> Trial raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let pi = channel_indices(self.labels, points)
   let ai = channel_indices(self.analog_labels, analog)
   let frames = self.frames.map(f => {
@@ -40,8 +40,8 @@ pub fn Trial::select(
   })
   {
     ..self,
-    metadata: edited_metadata(self.metadata, channels=true),
-    header_events: [],
+    metadata: selected_metadata(self, points, pi, analog, ai),
+    header_events: self.header_events.copy(),
     labels: points.copy(),
     analog_labels: analog.copy(),
     analog_per_frame: if ai.length() == 0 {
@@ -58,8 +58,9 @@ pub fn Trial::rename(
   self : Trial,
   points~ : Array[String],
   analog~ : Array[String],
+  limits~ : Limits = Limits::default(),
 ) -> Trial raise C3dError {
-  self.validate()
+  self.validate(limits~)
   require(
     points.length() == self.labels.length() &&
     analog.length() == self.analog_labels.length(),
@@ -67,5 +68,10 @@ pub fn Trial::rename(
   )
   validate_labels(points)
   validate_labels(analog)
-  { ..self, labels: points.copy(), analog_labels: analog.copy(), }
+  {
+    ..self,
+    metadata: renamed_metadata(self, points, analog),
+    labels: points.copy(),
+    analog_labels: analog.copy(),
+  }
 }

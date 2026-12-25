@@ -31,8 +31,9 @@ fn csv_budget(
 pub fn Trial::points_csv(
   self : Trial,
   max_rows~ : Int32 = 1000000,
+  limits~ : Limits = Limits::default(),
 ) -> String raise C3dError {
-  self.validate()
+  self.validate(limits~)
   csv_budget(self.frames.length(), 1, self.labels.length(), max_rows)
   let out = StringBuilder()
   out.write_string(
@@ -76,8 +77,9 @@ pub fn Trial::points_csv(
 pub fn Trial::analog_csv(
   self : Trial,
   max_rows~ : Int32 = 1000000,
+  limits~ : Limits = Limits::default(),
 ) -> String raise C3dError {
-  self.validate()
+  self.validate(limits~)
   csv_budget(
     self.frames.length(),
     self.analog_per_frame,

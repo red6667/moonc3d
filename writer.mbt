@@ -19,8 +19,6 @@ fn canonical_metadata(
     },
   ]
   let n = t.frames.length()
-  let exact_float_count = Float::from_double(n.to_double()).to_double() ==
-    n.to_double()
   let p = [
     number_parameter(
       "POINT",
@@ -29,13 +27,7 @@ fn canonical_metadata(
       true,
       processor~,
     ),
-    number_parameter(
-      "POINT",
-      "FRAMES",
-      [if n < 65535 || exact_float_count { n.to_double() } else { 65535.0 }],
-      n < 65535 || !exact_float_count,
-      processor~,
-    ),
+    frame_count_parameter(n, processor),
     number_parameter(
       "POINT",
       "DATA_START",
@@ -72,7 +64,8 @@ fn canonical_metadata(
     frame_pair("ACTUAL_START_FIELD", t.first_frame),
     frame_pair("ACTUAL_END_FIELD", t.first_frame + n - 1),
   ]
-  if n >= 65535 && exact_float_count {
+  if n >= 65535 &&
+    Float::from_double(n.to_double()).to_double() == n.to_double() {
     p.push(
       number_parameter(
         "POINT",
@@ -124,12 +117,13 @@ fn canonical_metadata(
   add_number_array(p, "ANALOG", "OFFSET", offsets, true, processor)
   // Rebuild only authoritative layout/calibration fields. Keep typed optional
   // EVENT/FORCE_PLATFORM/vendor metadata for an unedited read -> write.
-  for g in t.metadata.groups {
+  let active = active_analog_metadata(t.metadata, t.analog_labels.length())
+  for g in active.groups {
     if !groups.iter().any(x => x.name == g.name) {
       require(groups.length() < 127, "too many metadata groups")
       groups.push({ ..g, id: groups.length() + 1, })
     }
-    for x in t.metadata.parameters {
+    for x in active.parameters {
       if x.group == g.name && !regenerated_parameter(x.group, x.name) {
         p.push(x)
       }
@@ -188,6 +182,38 @@ fn exact_integer(
   rounded.to_int()
 }
 
+// Converting the actual 24-bit grid and converting its decimal spelling can
+// land on adjacent floats. Only consider grids consistent with BOTH the
+// requested scale in a supported source unit and the current POINT:SCALE.
+// This leaves the in-memory Double coordinates untouched.
+
+///|
+fn converted_grids(
+  t : Trial,
+  requested : Double,
+) -> Array[Double] raise C3dError {
+  let grids = []
+  if !["mm", "cm", "m"].contains(t.units) {
+    return grids
+  }
+  let current = scalar(t.metadata, "POINT", "SCALE", 0.0).abs()
+  if current <= 0.0 {
+    return grids
+  }
+  for unit in ["mm", "cm", "m"] {
+    if unit == t.units {
+      continue
+    }
+    let ratio = meters_per_unit(unit) / meters_per_unit(t.units)
+    let candidate = Float::from_double(requested / ratio).to_double() * ratio
+    if (candidate - requested).abs() <= requested * 0.00000006 &&
+      Float::from_double(candidate).to_double() == current {
+      grids.push(candidate)
+    }
+  }
+  grids
+}
+
 // A decimal option and its stored 24-bit scale describe the same grid up to
 // representation error. Require integer alignment on at least one grid; do
 // not accept arbitrary fractions merely because the sample index is large.
@@ -201,6 +227,7 @@ fn scaled_integer(
   minimum : Int32,
   maximum : Int32,
   what : String,
+  grids~ : Array[Double] = [],
 ) -> Int32 raise C3dError {
   let raw = value / stored + offset
   let original = value / requested + offset
@@ -209,6 +236,14 @@ fn scaled_integer(
     (original - rounded).abs() <= 0.00001 &&
     (raw - original).abs() <= (original - offset).abs() * 0.00000006 {
     return exact_integer(original, minimum, maximum, what)
+  }
+  if (raw - rounded).abs() > 0.00001 {
+    for grid in grids {
+      // Require actual tick alignment, not a tolerance proportional to index.
+      if (value / grid - rounded).abs() <= 0.0000000001 {
+        return exact_integer(rounded, minimum, maximum, what)
+      }
+    }
   }
   exact_integer(raw, minimum, maximum, what)
 }
@@ -277,7 +312,19 @@ pub fn write(
       "analog offset",
     )
   }
+  require(
+    trial.metadata.groups.length() + trial.metadata.parameters.length() <=
+    limits.max_parameters,
+    "metadata record budget exceeded",
+  )
   validate_metadata(active_analog_metadata(trial.metadata, count), limits)
+  let grids = converted_grids(trial, requested_scale)
+  let coordinate_grids = if integer &&
+    scalar(trial.metadata, "POINT", "SCALE", 0.0) > 0.0 {
+    grids
+  } else {
+    []
+  }
   let scale = if integer { residual_scale } else { -residual_scale }
   let canonical = canonical_metadata(
     trial, 0, scale, scales, offsets, unsigned_analog, processor,
@@ -331,7 +378,14 @@ pub fn write(
           put_word(
             header,
             scaled_integer(
-              value, requested_scale, residual_scale, 0.0, -32768, 32767, "point coordinate",
+              value,
+              requested_scale,
+              residual_scale,
+              0.0,
+              -32768,
+              32767,
+              "point coordinate",
+              grids=coordinate_grids,
             ),
             processor,
           )
@@ -351,6 +405,7 @@ pub fn write(
           0,
           255,
           "residual",
+          grids~,
         )
       }
       if integer {
@@ -384,7 +439,30 @@ pub fn write(
             processor,
           )
         } else {
-          put_float(header, row[i] / scales[i] + offsets[i], processor)
+          let raw = row[i] / scales[i] + offsets[i]
+          require(
+            raw != 0.0 || row[i] == 0.0 || offsets[i] != 0.0,
+            "analog scaling underflow",
+          )
+          put_float(header, raw, processor)
+          if offsets[i] != 0.0 {
+            // Compare in physical units: a small error on the raw value may
+            // erase the entire signal when the offset is subtracted again.
+            let rounded = if processor == 85 {
+              let n = header.length()
+              decode_vax(
+                header[n - 4].to_int() | (header[n - 3].to_int() << 8),
+                header[n - 2].to_int() | (header[n - 1].to_int() << 8),
+              )
+            } else {
+              Float::from_double(raw).to_double()
+            }
+            let restored = (rounded - offsets[i]) * scales[i]
+            require(
+              (restored - row[i]).abs() <= row[i].abs() * 0.000001,
+              "analog offset loses sample precision; use a zero offset",
+            )
+          }
         }
       }
     }

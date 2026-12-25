@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "red6667/moonc3d"
 
 import {
@@ -215,24 +215,24 @@ pub(all) struct Trial {
   metadata : Metadata
   frames : Array[Frame]
 }
-pub fn Trial::analog_csv(Self, max_rows? : Int32) -> String raise C3dError
-pub fn Trial::analog_quality(Self) -> Array[AnalogQuality] raise C3dError
-pub fn Trial::analog_series(Self, String) -> AnalogSeries raise C3dError
-pub fn Trial::convert_units(Self, String) -> Self raise C3dError
-pub fn Trial::crop(Self, Int32, Int32) -> Self raise C3dError
+pub fn Trial::analog_csv(Self, max_rows? : Int32, limits? : Limits) -> String raise C3dError
+pub fn Trial::analog_quality(Self, limits? : Limits) -> Array[AnalogQuality] raise C3dError
+pub fn Trial::analog_series(Self, String, limits? : Limits) -> AnalogSeries raise C3dError
+pub fn Trial::convert_units(Self, String, limits? : Limits) -> Self raise C3dError
+pub fn Trial::crop(Self, Int32, Int32, limits? : Limits) -> Self raise C3dError
 pub fn Trial::duration(Self) -> Double
 pub fn Trial::equal(Self, Self) -> Bool
 pub fn Trial::frame_time(Self, Int32) -> Double raise C3dError
-pub fn Trial::marker_quality(Self) -> Array[MarkerQuality] raise C3dError
-pub fn Trial::marker_series(Self, String) -> MarkerSeries raise C3dError
+pub fn Trial::marker_quality(Self, limits? : Limits) -> Array[MarkerQuality] raise C3dError
+pub fn Trial::marker_series(Self, String, limits? : Limits) -> MarkerSeries raise C3dError
 pub fn Trial::not_equal(Self, Self) -> Bool
-pub fn Trial::points_csv(Self, max_rows? : Int32) -> String raise C3dError
-pub fn Trial::rename(Self, points~ : Array[String], analog~ : Array[String]) -> Self raise C3dError
-pub fn Trial::select(Self, points~ : Array[String], analog~ : Array[String]) -> Self raise C3dError
-pub fn Trial::time_window(Self, Double, Double) -> Self raise C3dError
-pub fn Trial::to_json(Self) -> @json.Json raise C3dError
+pub fn Trial::points_csv(Self, max_rows? : Int32, limits? : Limits) -> String raise C3dError
+pub fn Trial::rename(Self, points~ : Array[String], analog~ : Array[String], limits? : Limits) -> Self raise C3dError
+pub fn Trial::select(Self, points~ : Array[String], analog~ : Array[String], limits? : Limits) -> Self raise C3dError
+pub fn Trial::time_window(Self, Double, Double, limits? : Limits) -> Self raise C3dError
+pub fn Trial::to_json(Self, limits? : Limits) -> @json.Json raise C3dError
 pub fn Trial::to_repr(Self) -> @debug.Repr
-pub fn Trial::transform(Self, Array[Double], Array[Double]) -> Self raise C3dError
+pub fn Trial::transform(Self, Array[Double], Array[Double], limits? : Limits) -> Self raise C3dError
 pub fn Trial::validate(Self, limits? : Limits) -> Unit raise C3dError
 
 // Type aliases

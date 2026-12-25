@@ -140,9 +140,13 @@ fn check_required(l : Layout, limits : Limits) -> Unit raise C3dError {
     "POINT:FRAMES must be an integer or floating scalar",
   )
   if l.labels.length() > 0 {
-    for name in ["LABELS", "DESCRIPTIONS"] {
-      required_text_array(m, "POINT", name, l.labels.length())
-    }
+    // Only named trajectories require corresponding descriptions. Keep the
+    // strict profile's required fields and types, even for partial labeling.
+    required_text_array(m, "POINT", "LABELS", 1)
+    let named = metadata_strings(m, "POINT", "LABELS")
+      .length()
+      .min(l.labels.length())
+    required_text_array(m, "POINT", "DESCRIPTIONS", named)
     required_text_array(m, "POINT", "UNITS", 1)
   }
   required_scalar(m, "ANALOG", "USED", 2)

@@ -19,8 +19,9 @@ pub(all) struct AnalogSeries {
 pub fn Trial::marker_series(
   self : Trial,
   label : String,
+  limits~ : Limits = Limits::default(),
 ) -> MarkerSeries raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let i = channel_indices(self.labels, [label])[0]
   {
     label,
@@ -36,8 +37,9 @@ pub fn Trial::marker_series(
 pub fn Trial::analog_series(
   self : Trial,
   label : String,
+  limits~ : Limits = Limits::default(),
 ) -> AnalogSeries raise C3dError {
-  self.validate()
+  self.validate(limits~)
   let i = channel_indices(self.analog_labels, [label])[0]
   let count = self.frames.length() * self.analog_per_frame
   let rate = self.point_rate * self.analog_per_frame.to_double()

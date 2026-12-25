@@ -137,7 +137,12 @@ fn put32f(out : Array[Byte], x : Double) -> Unit raise C3dError {
     finite(x) && !Float::from_double(x).is_inf(),
     "value cannot be represented as float32",
   )
-  let bits = Float::from_double(x).reinterpret_as_int()
+  let rounded = Float::from_double(x)
+  require(
+    x == 0.0 || rounded.to_double() != 0.0,
+    "nonzero value underflows float32",
+  )
+  let bits = rounded.reinterpret_as_int()
   put16(out, bits & 65535)
   put16(out, (bits >> 16) & 65535)
 }
