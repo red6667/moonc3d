@@ -139,7 +139,7 @@ fn canonical_metadata(
     })
     p.push(number_parameter("FORCE_PLATFORM", "USED", [0.0], true, processor~))
   }
-  { groups, parameters: p, }
+  with_source_locks(active, { groups, parameters: p, })
 }
 
 ///|
@@ -182,36 +182,25 @@ fn exact_integer(
   rounded.to_int()
 }
 
-// Converting the actual 24-bit grid and converting its decimal spelling can
-// land on adjacent floats. Only consider grids consistent with BOTH the
-// requested scale in a supported source unit and the current POINT:SCALE.
-// This leaves the in-memory Double coordinates untouched.
+// For edited data, accept an additional grid only when a stored source
+// lattice can be recovered from the trial. Do not widen tick tolerances.
 
 ///|
 fn converted_grids(
   t : Trial,
   requested : Double,
 ) -> Array[Double] raise C3dError {
-  let grids = []
-  if !["mm", "cm", "m"].contains(t.units) {
-    return grids
+  let current = scalar(t.metadata, "POINT", "SCALE", 0.0)
+  if current == 0.0 || !["mm", "cm", "m"].contains(t.units) {
+    return []
   }
-  let current = scalar(t.metadata, "POINT", "SCALE", 0.0).abs()
-  if current <= 0.0 {
-    return grids
+  let grid = physical_grid(t, current, t.units).abs()
+  if requested == current.abs() ||
+    (grid - requested).abs() <= requested * 0.00000006 {
+    [grid]
+  } else {
+    []
   }
-  for unit in ["mm", "cm", "m"] {
-    if unit == t.units {
-      continue
-    }
-    let ratio = meters_per_unit(unit) / meters_per_unit(t.units)
-    let candidate = Float::from_double(requested / ratio).to_double() * ratio
-    if (candidate - requested).abs() <= requested * 0.00000006 &&
-      Float::from_double(candidate).to_double() == current {
-      grids.push(candidate)
-    }
-  }
-  grids
 }
 
 // A decimal option and its stored 24-bit scale describe the same grid up to

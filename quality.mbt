@@ -83,6 +83,71 @@ pub fn Trial::marker_quality(
   out
 }
 
+// Keep the rounding errors as non-overlapping partial sums. One running
+// compensation term is insufficient when several magnitude bands cancel.
+// Split off exact multiples of 2^1023 before addition so even two maximum
+// finite samples cannot overflow. The sample budget bounds the carry count.
+
+///|
+const SUM_BLOCK : Double = 8.98846567431158e307
+
+///|
+fn accumulate(parts : Array[Double], value : Double) -> Int32 {
+  let mut carry = 0
+  let mut x = value
+  if x.abs() >= SUM_BLOCK {
+    carry = if x > 0.0 { 1 } else { -1 }
+    x -= carry.to_double() * SUM_BLOCK
+  }
+  let mut used = 0
+  for i in 0..<parts.length() {
+    let y = parts[i]
+    let high = x + y
+    let low = if x.abs() >= y.abs() { y - (high - x) } else { x - (high - y) }
+    if low != 0.0 {
+      parts[used] = low
+      used += 1
+    }
+    x = high
+    if x.abs() >= SUM_BLOCK {
+      let sign = if x > 0.0 { 1 } else { -1 }
+      carry += sign
+      x -= sign.to_double() * SUM_BLOCK
+    }
+  }
+  while parts.length() > used {
+    ignore(parts.pop())
+  }
+  if x != 0.0 {
+    parts.push(x)
+  }
+  carry
+}
+
+///|
+fn finish_mean(parts : Array[Double], blocks : Int32, count : Int32) -> Double {
+  let n = count.to_double()
+  let mut total = 0.0
+  if blocks != 0 {
+    // Cancel the last block against the leading term before folding in
+    // smaller errors; otherwise cancellation can erase them a second time.
+    if blocks.abs() == 1 &&
+      !parts.is_empty() &&
+      parts[parts.length() - 1] * blocks.to_double() < 0.0 {
+      total = blocks.to_double() * SUM_BLOCK + parts.pop().unwrap()
+    } else {
+      for p in parts {
+        total += p
+      }
+      return (blocks.to_double() + total / SUM_BLOCK) / n * SUM_BLOCK
+    }
+  }
+  for p in parts {
+    total += p
+  }
+  total / n
+}
+
 ///|
 pub fn Trial::analog_quality(
   self : Trial,
@@ -94,7 +159,8 @@ pub fn Trial::analog_quality(
     let mut count = 0
     let mut low = 0.0
     let mut high = 0.0
-    let mut mean = 0.0
+    let mut blocks = 0
+    let parts = []
     for f in self.frames {
       for row in f.analog {
         let v = row[i]
@@ -105,11 +171,10 @@ pub fn Trial::analog_quality(
           high = v
         }
         count += 1
-        // Weighted form avoids overflow from subtracting opposite extreme values.
-        let n = count.to_double()
-        mean = mean * ((n - 1.0) / n) + v / n
+        blocks += accumulate(parts, v)
       }
     }
+    let mean = finish_mean(parts, blocks, count).max(low).min(high)
     require(finite(mean), "analog mean overflow")
     out.push({
       label: self.analog_labels[i],

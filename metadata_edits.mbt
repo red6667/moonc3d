@@ -77,7 +77,7 @@ fn selected_metadata(
       )
     }
   }
-  { ..m, parameters: out, }
+  with_source_locks(m, { ..m, parameters: out, })
 }
 
 ///|
@@ -106,7 +106,7 @@ fn renamed_metadata(
       add_text_array(out, group, "LABELS", labels)
     }
   }
-  { ..m, parameters: out, }
+  with_source_locks(m, { ..m, parameters: out, })
 }
 
 ///|
@@ -137,7 +137,7 @@ fn cropped_metadata(source : Metadata, n : Int32) -> Metadata raise C3dError {
       out.push(number_parameter("POINT", "LONG_FRAMES", [n.to_double()], false))
     }
   }
-  { ..m, parameters: out, }
+  with_source_locks(m, { ..m, parameters: out, })
 }
 
 ///|
@@ -156,5 +156,33 @@ fn units_metadata(
       out.push(number_parameter("POINT", "SCALE", [scale], false))
     }
   }
-  { ..m, parameters: out, }
+  with_source_locks(m, { ..m, parameters: out, })
+}
+
+// Rebuilt records have fresh payloads, but their edit protection belongs to
+// the named field. Group ids may change. Never mutate the source arrays.
+
+///|
+fn with_source_locks(source : Metadata, rebuilt : Metadata) -> Metadata {
+  let locked : Map[(String, String), Bool] = Map([])
+  for p in source.parameters {
+    if p.locked {
+      locked[(p.group, p.name)] = true
+    }
+  }
+  let groups = rebuilt.groups.map(g => {
+    if source.groups.iter().any(old => old.name == g.name && old.locked) {
+      { ..g, locked: true, }
+    } else {
+      g
+    }
+  })
+  let parameters = rebuilt.parameters.map(p => {
+    if !p.locked && locked.contains((p.group, p.name)) {
+      { ..p, locked: true, }
+    } else {
+      p
+    }
+  })
+  { groups, parameters, }
 }

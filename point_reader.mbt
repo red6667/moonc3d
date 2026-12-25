@@ -15,15 +15,17 @@ fn read_point(c : Cursor, scale : Double) -> Point raise C3dError {
     c.i16()
   }
   require(finite(x) && finite(y) && finite(z), "nonfinite point coordinates")
+  let residual = if packed < 0 {
+    -1.0
+  } else {
+    (packed & 255).to_double() * scale.abs()
+  }
+  require(finite(residual), "nonfinite point residual")
   {
     x,
     y,
     z,
-    residual: if packed < 0 {
-      -1.0
-    } else {
-      (packed & 255).to_double() * scale.abs()
-    },
+    residual,
     cameras: if packed < 0 {
       0
     } else {

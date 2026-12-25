@@ -154,7 +154,11 @@ fn number_parameter(
     group,
     name,
     description: "",
-    locked: false,
+    // These are structural fields, not user-editable calibration settings.
+    locked: (
+      group == "POINT" && ["USED", "SCALE", "DATA_START", "RATE"].contains(name)
+    ) ||
+    (group == "ANALOG" && (name == "USED" || name == "RATE")),
     element_size: if integer {
       2
     } else {

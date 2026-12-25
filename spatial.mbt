@@ -22,7 +22,11 @@ pub fn Trial::convert_units(
     return self
   }
   let source = scalar(self.metadata, "POINT", "SCALE", 0.0)
-  let target = Float::from_double(source * ratio).to_double()
+  let target = Float::from_double(physical_grid(self, source, unit)).to_double()
+  require(
+    source == 0.0 || (target != 0.0 && finite(target)),
+    "converted scale out of range",
+  )
   let frames = self.frames.map(f => {
     ..f,
     points: f.points.map(p => {
@@ -109,4 +113,77 @@ pub fn Trial::transform(
   }
   out.validate(limits~)
   out
+}
+
+// POINT:SCALE can hold only a single-precision value. The samples still
+// carry the unrounded grid after a unit change. Infer it from a nonzero
+// packed tick, only if both the original Float and its conversion back to
+// the current metadata can be verified. No trial fields or caches needed.
+
+///|
+fn physical_grid(
+  t : Trial,
+  source : Double,
+  target : String,
+) -> Double raise C3dError {
+  let fallback = rescale_grid(source, t.units, target)
+  if source == 0.0 {
+    return fallback
+  }
+  let scale = source.abs()
+  let mut anchor = 0.0
+  for f in t.frames {
+    for p in f.points {
+      if p.residual < 0.0 {
+        continue
+      }
+      if p.residual != 0.0 {
+        anchor = p.residual
+      } else if source > 0.0 {
+        anchor = p.x.abs().max(p.y.abs()).max(p.z.abs())
+      }
+      if anchor > 0.0 {
+        break
+      }
+    }
+    if anchor > 0.0 {
+      break
+    }
+  }
+  let ticks = (anchor / scale).round()
+  if ticks < 1.0 || ticks > 32768.0 {
+    return fallback
+  }
+  for unit in ["mm", "cm", "m"] {
+    if unit == t.units {
+      continue
+    }
+    let ratio = meters_per_unit(unit) / meters_per_unit(t.units)
+    let original = Float::from_double(anchor / ticks / ratio).to_double()
+    let grid = rescale_grid(original, unit, t.units)
+    if Float::from_double(grid).to_double() == scale &&
+      (anchor / grid - ticks).abs() <= 0.0000000001 {
+      let result = rescale_grid(original, unit, target)
+      return if source < 0.0 { -result } else { result }
+    }
+  }
+  fallback
+}
+
+// Apply one integral factor directly to the source grid. A chain of
+// decimal multiplications can flip an exact Float midpoint by one ULP.
+
+///|
+fn rescale_grid(
+  value : Double,
+  from : String,
+  to : String,
+) -> Double raise C3dError {
+  let a = meters_per_unit(from)
+  let b = meters_per_unit(to)
+  if a >= b {
+    value * (a / b).round()
+  } else {
+    value / (b / a).round()
+  }
 }
