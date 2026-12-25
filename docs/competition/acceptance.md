@@ -10,7 +10,7 @@
 | 完整中文 README | 根 README：目标、精确安装、完整可运行例子、API、命令、限制 |
 | CI 检查/构建/测试 | .github/workflows/ci.yml 四后端矩阵，严格 warning gate |
 | 可运行例子 | examples/ingest、edit、export、quickstart，均含实际断言 |
-| 核心测试 | 根 *_test.mbt、*_wbtest.mbt，当前工作树共 74 个 test block（含多步刻度、锁标志、模拟均值及残差溢出） |
+| 核心测试 | 根 *_test.mbt、*_wbtest.mbt，当前工作树共 76 个 test block（含多步刻度、锁标志、独立参数、模拟均值及残差溢出） |
 | 模块发布与外部消费 | 对照精确版本的 MoonCakes manifest、源码包摘要与新建无凭据消费者；按下文命令安装、检查并运行 |
 | OSI 许可证/归属 | LICENSE（MIT）、THIRD_PARTY.md、保留 py-c3d MIT 许可证 |
 

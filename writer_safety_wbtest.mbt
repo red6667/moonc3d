@@ -55,3 +55,49 @@ test "independent and optional metadata survive an unedited transcode" {
     },
   )
 }
+
+///|
+test "numbered scalar neighbors survive processor changes with their own locks and descriptions" {
+  let extras = [
+    ("POINT", "RATE2"),
+    ("POINT", "SCALE2"),
+    ("POINT", "USED3"),
+    ("ANALOG", "GEN_SCALE2"),
+    ("ANALOG", "RATE2"),
+    ("ANALOG", "BITS3"),
+  ].map(pair => {
+    let (group, name) = pair
+    let p = number_parameter(group, name, [1234.0], true)
+    { ..p, locked: true, description: "aux", }
+  })
+  let mut input = calibration_fixture(
+    write(sample_trial(), residual_scale=0.5),
+    [],
+    extras,
+  )
+  for processor in [86, 85, 84] {
+    input = write(read(input), processor~, residual_scale=0.5)
+    validate_file(input)
+    let metadata = read_metadata(input)
+    for p in extras {
+      let actual = metadata.find(p.group, p.name).unwrap()
+      assert_eq(actual.numbers(), [1234.0])
+      assert_true(actual.locked)
+      assert_eq(actual.description, "aux")
+    }
+  }
+}
+
+///|
+test "POINT:UNITS is a single unit, not a segmented channel array" {
+  let t = sample_trial()
+  let input = calibration_fixture(write(t, residual_scale=0.5), [], [
+    number_parameter("POINT", "UNITS2", [42.0], true),
+  ])
+  validate_file(input)
+  let out = write(read(input), residual_scale=0.5)
+  validate_file(out)
+  let decoded = read(out)
+  assert_eq(decoded.units, t.units)
+  assert_eq(decoded.metadata.find("POINT", "UNITS2").unwrap().numbers(), [42.0])
+}

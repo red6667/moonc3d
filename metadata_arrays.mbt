@@ -128,20 +128,22 @@ fn regenerated_parameter(group : String, name : String) -> Bool {
   if group == "TRIAL" {
     return name == "ACTUAL_START_FIELD" || name == "ACTUAL_END_FIELD"
   }
-  let bases = if group == "POINT" {
-    [
-      "USED", "FRAMES", "LONG_FRAMES", "DATA_START", "SCALE", "RATE", "LABELS", "DESCRIPTIONS",
-      "UNITS",
-    ]
+  // Only per-channel arrays have numbered continuations. For example,
+  // ANALOG:SCALE2 extends SCALE, but POINT:SCALE2 is independent of SCALE.
+  if group == "POINT" {
+    ["USED", "FRAMES", "LONG_FRAMES", "DATA_START", "SCALE", "RATE", "UNITS"].contains(
+      name,
+    ) ||
+    array_member(name, "LABELS") ||
+    array_member(name, "DESCRIPTIONS")
   } else if group == "ANALOG" {
-    [
-      "USED", "SCALE", "OFFSET", "GEN_SCALE", "RATE", "LABELS", "DESCRIPTIONS", "UNITS",
-      "FORMAT", "BITS",
-    ]
+    ["USED", "GEN_SCALE", "RATE", "FORMAT", "BITS"].contains(name) ||
+    ["LABELS", "DESCRIPTIONS", "UNITS", "SCALE", "OFFSET"]
+    .iter()
+    .any(base => array_member(name, base))
   } else {
-    []
+    false
   }
-  bases.iter().any(base => array_member(name, base))
 }
 
 ///|

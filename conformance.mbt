@@ -147,7 +147,12 @@ fn check_required(l : Layout, limits : Limits) -> Unit raise C3dError {
       .length()
       .min(l.labels.length())
     required_text_array(m, "POINT", "DESCRIPTIONS", named)
-    required_text_array(m, "POINT", "UNITS", 1)
+    // Unlike ANALOG:UNITS, the point unit applies to every trajectory.
+    let units = required_parameter(m, "POINT", "UNITS", -1)
+    require(
+      units.dimensions.length() >= 1 && units.strings().length() == 1,
+      "invalid POINT:UNITS",
+    )
   }
   required_scalar(m, "ANALOG", "USED", 2)
   if l.analog_labels.length() > 0 {
