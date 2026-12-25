@@ -148,13 +148,22 @@ fn metadata_bytes(
   processor~ : Int32 = 84,
 ) -> Bytes raise C3dError {
   let out : Array[Byte] = [0, 0, 0, processor.to_byte()]
+  let mut last_link = 0
   for g in m.groups {
+    last_link = out.length() + 2 + g.name.length()
     group_record(out, g, processor~)
     for p in m.parameters {
       if p.group == g.name {
+        last_link = out.length() + 2 + p.name.length()
         encode_parameter(out, p, g.id, processor~)
       }
     }
+  }
+  // Names have been checked as ASCII. Terminate the last record itself;
+  // keep the two extra zero bytes for readers that inspect the next name.
+  if last_link != 0 {
+    out[last_link] = 0
+    out[last_link + 1] = 0
   }
   put16(out, 0)
   let blocks = (out.length() + 511) / 512

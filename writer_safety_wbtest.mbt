@@ -101,3 +101,38 @@ test "POINT:UNITS is a single unit, not a segmented channel array" {
   assert_eq(decoded.units, t.units)
   assert_eq(decoded.metadata.find("POINT", "UNITS2").unwrap().numbers(), [42.0])
 }
+
+///|
+test "writers terminate the final record link even for readers that ignore padding" {
+  for processor in [84, 85, 86] {
+    let bytes = write(sample_trial(), processor~, residual_scale=0.5)
+    let m = read_metadata(bytes)
+    let tail : Group = {
+      id: m.groups.length() + 1,
+      name: "TAIL",
+      description: "end",
+      locked: true,
+    }
+    for metadata in [m, { ..m, groups: m.groups + [tail], }] {
+      let data = metadata_bytes(metadata, processor~)
+      let mut pos = 4
+      let total = metadata.groups.length() + metadata.parameters.length()
+      for i in 0..<total {
+        let n = data[pos].to_int()
+        assert_true(n != 0 && data[pos + 1] != 0)
+        let len = if n > 127 { 256 - n } else { n }
+        let link = pos + len + 2
+        let a = data[link].to_int()
+        let b = data[link + 1].to_int()
+        let next = if processor == 86 { a * 256 + b } else { a + b * 256 }
+        if i == total - 1 {
+          assert_eq(next, 0)
+        } else {
+          assert_true(next >= 2)
+          pos = link + next
+        }
+      }
+    }
+    validate_file(bytes)
+  }
+}
