@@ -26,11 +26,11 @@ fn validate_metadata(m : Metadata, limits : Limits) -> Unit raise C3dError {
     groups[g.name] = true
     ids[g.id] = true
   }
-  let names : Map[String, Bool] = Map([])
+  let names : Map[(String, String), Bool] = Map([])
   for p in m.parameters {
     require(groups.contains(p.group), "metadata parameter group missing")
     let name = ascii_bytes(p.name)
-    let key = p.group + ":" + p.name
+    let key = (p.group, p.name)
     require(
       name.length() > 0 &&
       name.length() <= 127 &&

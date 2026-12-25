@@ -136,3 +136,36 @@ test "writers terminate the final record link even for readers that ignore paddi
     validate_file(bytes)
   }
 }
+
+///|
+test "parameter identity is a pair even when names contain a separator" {
+  let a = number_parameter("VEND", "X:Y", [400.0], true)
+  let b = number_parameter("VEND:X", "Y", [401.0], true)
+  let metadata : Metadata = {
+    groups: [
+      { id: 1, name: "VEND", description: "", locked: false, },
+      { id: 2, name: "VEND:X", description: "", locked: true, },
+    ],
+    parameters: [a, { ..b, locked: true, }],
+  }
+  let t = { ..sample_trial(), metadata, }
+  for processor in [84, 85, 86] {
+    let bytes = write(t, processor~, residual_scale=0.5)
+    validate_file(bytes)
+    let decoded = read(bytes).metadata
+    let x = decoded.find("VEND", "X:Y").unwrap()
+    let y = decoded.find("VEND:X", "Y").unwrap()
+    assert_eq(x.numbers(), [400.0])
+    assert_eq(y.numbers(), [401.0])
+    assert_true(!x.locked && y.locked)
+  }
+  let duplicate = { ..metadata, parameters: [a, b, a], }
+  assert_true(
+    try {
+      validate_metadata(duplicate, Limits::default())
+      false
+    } catch {
+      _ => true
+    },
+  )
+}

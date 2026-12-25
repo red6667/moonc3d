@@ -164,7 +164,7 @@ python scripts/audit.py
 
 独立差分测试需要网络获取固定提交的 py-c3d，并逐文件校验 SHA256；也可 `--reference-source /path/to/pinned/c3d` 离线运行，仍验证摘要。另有 132 组独立二进制变体、546 次真实 CLI 调用，覆盖缺失/错误校准的四入口安全拒绝，以及零模拟通道的读取、CSV 和规范化重写。Python 仅用于开发验证。CI 覆盖四个后端的 check/test/build 和四个示例；JS job 另验独立兼容性、进程协议、README 原文消费者与源码审计。
 
-77 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
+78 个 MoonBit 测试覆盖主要路径、损坏输入、VAX 边界和扩展帧协调；640 次确定性单字节变异。6 组独立对照为 Intel/MIPS × signed int/float/unsigned int，验证非默认模拟校准与 Moon 写出后由 py-c3d 反读，比较容差 1e-6。MIPS fixture 来自独立 Python 字节序转换，并非真实 MIPS 硬件采集。未测声明外的所有 C3D 变体，也未做真实设备兼容率、覆盖率或性能提升声明。详见 [验收方法](docs/competition/acceptance.md)、[语义查重](docs/competition/duplicate-check.md)、[架构](ARCHITECTURE.md)。
 
 ## 许可证、参考与 AI 使用
 
