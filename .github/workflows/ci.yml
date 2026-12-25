@@ -44,6 +44,9 @@ jobs:
           moon run examples/edit --target ${{ matrix.target }}
           moon run examples/export --target ${{ matrix.target }}
           moon run examples/quickstart --target ${{ matrix.target }}
+      - name: CLI JSON and process exit contract
+        if: matrix.target != 'js'
+        run: python3 scripts/cli_smoke.py ${{ matrix.target }}
       - uses: actions/setup-python@v5
         if: matrix.target == 'js'
         with:
